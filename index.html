@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>决策例外台账 · MVP 控制台</title>
+<style>
+:root{
+  --nav:#0f1c33; --nav2:#16294a; --bg:#f4f7fb; --card:#fff;
+  --ink:#16233b; --muted:#6b7c99; --line:#e3eaf4;
+  --blue:#2563eb; --blue-soft:#eef4ff; --teal:#0d9488; --teal-soft:#e8f7f4;
+  --green:#16a34a; --green-soft:#eaf8ee; --amber:#d97706; --amber-soft:#fff5e6;
+  --red:#dc2626; --red-soft:#fdeeee; --shadow:0 2px 10px rgba(20,40,80,.06);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","WenQuanYi Micro Hei",sans-serif;
+  font-size:14px;line-height:1.6}
+.layout{display:flex;min-height:100vh}
+/* ---------- sidebar ---------- */
+.side{width:238px;flex:0 0 238px;background:linear-gradient(165deg,var(--nav),var(--nav2));color:#cdd9ec;padding:26px 16px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;gap:11px;align-items:center;padding:0 8px 22px;border-bottom:1px solid rgba(255,255,255,.09)}
+.brand .mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#3b82f6,#0d9488);display:grid;place-items:center;font-weight:700;color:#fff;font-size:16px;box-shadow:0 4px 14px rgba(59,130,246,.35)}
+.brand b{color:#fff;font-size:15px;letter-spacing:.3px;display:block}
+.brand small{font-size:11px;color:#8fa4c4;letter-spacing:1.2px}
+.side .cap{font-size:11px;color:#7189ad;letter-spacing:1.4px;margin:24px 10px 8px}
+.navitem{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:9px;cursor:pointer;color:#b9c9e0;margin-bottom:3px;transition:.16s;font-size:13.5px}
+.navitem:hover{background:rgba(255,255,255,.07);color:#fff}
+.navitem.on{background:rgba(59,130,246,.2);color:#fff;box-shadow:inset 2px 0 0 #60a5fa}
+.navitem .ic{width:18px;text-align:center;opacity:.9;font-size:15px}
+.navitem .n{margin-left:auto;background:rgba(255,255,255,.12);border-radius:10px;padding:0 7px;font-size:11px}
+.sidefoot{margin-top:28px;padding:13px;background:rgba(255,255,255,.05);border-radius:10px;font-size:11.5px;color:#90a6c6;border:1px solid rgba(255,255,255,.07)}
+.sidefoot b{color:#dbe7f7;display:block;margin-bottom:5px;font-size:12px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#34d399;margin-right:6px;box-shadow:0 0 8px #34d399}
+/* ---------- main ---------- */
+.main{flex:1;min-width:0;padding:26px 32px 60px;max-width:1500px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:22px;gap:16px;flex-wrap:wrap}
+.top h1{font-size:23px;margin:0 0 4px;letter-spacing:-.3px}
+.top p{margin:0;color:var(--muted);font-size:13px}
+.tag{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:5px 13px;font-size:12px;color:var(--muted);box-shadow:var(--shadow)}
+.tag b{color:var(--teal)}
+.view{display:none;animation:fade .25s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);padding:20px 22px;margin-bottom:18px}
+.card h2{font-size:15px;margin:0 0 4px;display:flex;align-items:center;gap:9px}
+.card h2 .bar{width:3px;height:15px;background:var(--blue);border-radius:2px}
+.card .sub{font-size:12.5px;color:var(--muted);margin:0 0 16px}
+.grid{display:grid;gap:14px}
+.g6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:1250px){.g6{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 17px;box-shadow:var(--shadow)}
+.kpi .l{font-size:12px;color:var(--muted);margin-bottom:8px}
+.kpi .v{font-size:26px;font-weight:650;letter-spacing:-.6px;line-height:1.15}
+.kpi .v small{font-size:12px;color:var(--muted);font-weight:400;margin-left:3px}
+.kpi .h{font-size:11.5px;color:var(--muted);margin-top:7px}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:500;white-space:nowrap}
+.b-blue{background:var(--blue-soft);color:var(--blue)}.b-green{background:var(--green-soft);color:var(--green)}
+.b-amber{background:var(--amber-soft);color:var(--amber)}.b-red{background:var(--red-soft);color:var(--red)}
+.b-teal{background:var(--teal-soft);color:var(--teal)}.b-gray{background:#f0f3f8;color:#67788f}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--muted);font-weight:500;font-size:12px;padding:10px 11px;background:#f8fafd;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 11px;border-bottom:1px solid #eef2f8;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#fafcff}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;color:#475a78}
+.btn{border:1px solid var(--blue);background:var(--blue);color:#fff;padding:8px 15px;border-radius:8px;cursor:pointer;font-size:13px;font-family:inherit;transition:.15s;white-space:nowrap}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn.ghost{background:#fff;color:var(--blue);border-color:#c9d9f8}
+.btn.gray{background:#f4f7fc;color:#526684;border-color:var(--line)}
+.btn.danger{background:#fff;color:var(--red);border-color:#f3c9c9}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:7px}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+input,select,textarea{font-family:inherit;font-size:13px;color:var(--ink);border:1px solid #d8e2f0;background:#fff;border-radius:8px;padding:8px 10px;outline:none;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.09)}
+textarea{resize:vertical;min-height:62px}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}
+.field{margin-bottom:12px}
+.hint{font-size:12px;color:var(--muted);line-height:1.7}
+.note{border-left:3px solid var(--blue);background:var(--blue-soft);padding:11px 14px;border-radius:0 8px 8px 0;font-size:12.5px;color:#2b4a86;margin:12px 0}
+.note.warn{border-color:var(--amber);background:var(--amber-soft);color:#8a5a12}
+.note.ok{border-color:var(--green);background:var(--green-soft);color:#1c6b36}
+.note.teal{border-color:var(--teal);background:var(--teal-soft);color:#0b6b62}
+.verdict{display:flex;align-items:center;gap:20px;background:linear-gradient(100deg,#0f1c33,#173a5c);color:#fff;border-radius:13px;padding:22px 24px;margin-bottom:18px;box-shadow:0 8px 22px rgba(15,28,51,.16)}
+.verdict .big{font-size:40px;font-weight:700;letter-spacing:-1.5px;line-height:1}
+.verdict .big small{font-size:16px;font-weight:400;color:#9fb8db}
+.verdict .txt b{font-size:15px;display:block;margin-bottom:4px}
+.verdict .txt span{font-size:12.5px;color:#b6c9e3}
+.timeline{position:relative;padding-left:22px;margin-top:6px}
+.timeline:before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:#dfe8f5}
+.tl{position:relative;background:#fbfcff;border:1px solid var(--line);border-radius:10px;padding:13px 15px;margin-bottom:11px}
+.tl:before{content:"";position:absolute;left:-20px;top:19px;width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid var(--blue)}
+.tl.active:before{background:var(--green);border-color:var(--green)}
+.tl.old:before{background:#cbd6e6;border-color:#cbd6e6}
+.tl .h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:7px}
+.tl .h b{font-size:14px}
+.meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 14px;font-size:12px;color:var(--muted);margin-top:8px}
+.meta b{color:var(--ink);font-weight:500}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:8px 12px;font-size:12.8px}
+.kv .k{color:var(--muted)}
+.checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.chk{display:flex;gap:8px;align-items:flex-start;background:#f8fbff;border:1px solid #e8f0fb;border-radius:8px;padding:9px 11px;font-size:12.2px}
+.chk .tick{width:16px;height:16px;flex:0 0 16px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:10px;margin-top:2px}
+.chk.bad{background:var(--red-soft);border-color:#f6d4d4}.chk.bad .tick{background:var(--red)}
+.chk .t{color:var(--muted);font-size:11.5px;display:block}
+.narrative{background:#0f1c33;color:#d9e6f7;border-radius:10px;padding:16px 18px;font-size:12.8px;line-height:1.95;white-space:pre-wrap;word-break:break-word;border:1px solid #233a5e}
+.narrative b{color:#7dd3fc}
+.split{display:grid;grid-template-columns:260px 1fr;gap:18px}
+@media(max-width:1050px){.split{grid-template-columns:1fr}.g3,.g2,.checks{grid-template-columns:1fr 1fr}}
+.caselist{max-height:600px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.case{padding:11px 13px;border-bottom:1px solid #eef2f8;cursor:pointer;font-size:12.5px;transition:.14s}
+.case:hover{background:#f5f9ff}
+.case.on{background:var(--blue-soft);box-shadow:inset 3px 0 0 var(--blue)}
+.case b{display:block;font-size:12.8px;margin-bottom:3px}
+.case span{color:var(--muted);font-size:11.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chain{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+.chain .box{background:#f1f5fb;border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-family:ui-monospace,monospace;color:#3d5a86}
+.arrow{color:#9db0cd}
+.auditline{display:flex;gap:14px;padding:10px 2px;border-bottom:1px solid #eef2f8;font-size:12.8px}
+.auditline:last-child{border:none}
+.auditline .ts{color:var(--muted);width:145px;flex:0 0 145px;font-family:ui-monospace,monospace;font-size:11.5px}
+.auditline .act{width:150px;flex:0 0 150px;font-weight:500}
+.auditline .det{color:var(--muted);flex:1}
+.empty{padding:26px;text-align:center;color:var(--muted);font-size:13px;background:#fafcff;border:1px dashed var(--line);border-radius:10px}
+.rowflex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sep{height:1px;background:var(--line);margin:16px 0}
+.pill{background:#f1f5fb;border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-size:11.5px;color:#4b6183}
+.toast{position:fixed;right:26px;bottom:26px;background:#0f1c33;color:#fff;padding:12px 18px;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);font-size:13px;z-index:99;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;max-width:420px}
+.toast.on{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="side">
+    <div class="brand">
+      <div class="mark">台</div>
+      <div><b>决策例外台账</b><small>DECISION LEDGER</small></div>
+    </div>
+    <div class="cap">工作台</div>
+    <div class="navitem on" data-v="overview"><span class="ic">◈</span>总览与最小验证</div>
+    <div class="navitem" data-v="rules"><span class="ic">▤</span>规则台账</div>
+    <div class="navitem" data-v="flow"><span class="ic">⇄</span>例外申请流</div>
+    <div class="navitem" data-v="replay"><span class="ic">↺</span>决策卡回放<span class="n" id="navDispute">10</span></div>
+    <div class="navitem" data-v="audit"><span class="ic">≡</span>审计日志</div>
+    <div class="cap">试点范围</div>
+    <div style="padding:0 12px;font-size:12px;color:#9db2d0;line-height:1.9">
+      单条高频规则<br><b style="color:#dce8f8">REFUND-LIMIT · 退款额度</b><br>
+      回填区间 2026-07 ~ 12<br>
+      争议样本 10 例
+    </div>
+    <div class="sidefoot"><b><span class="dot"></span>哈希链存证正常</b>
+      决策卡一经生成不覆写；推翻以追加事件留痕。企业缺的不是记忆，是可问责的决策上下文。</div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <div><h1 id="pageTitle">总览与最小验证</h1><p id="pageDesc">规则版本化 + 例外申请流 + 可回放决策卡 · 首个场景：退款额度超限例外</p></div>
+      <div class="rowflex"><span class="tag">MVP · 单规则试点</span><span class="tag">数据截至 <b>2026-12-31</b></span></div>
+    </div>
+
+    <!-- ============ 总览 ============ -->
+    <section class="view on" id="v-overview">
+      <div class="grid g6" id="kpis"></div>
+      <div class="verdict" id="verdictBox"></div>
+      <div class="grid g2">
+        <div class="card">
+          <h2><span class="bar"></span>最小验证：10 个已发生争议的依据回放</h2>
+          <p class="sub">在某企业挑一条高频规则，回填过去半年例外处理，看能否对争议给出一致的依据回放。若回放需要人工补写解释，产品还没成立。</p>
+          <div id="verifyMatrix"></div>
+          <div class="rowflex" style="margin-top:14px">
+            <button class="btn" onclick="runVerify()">▶ 运行批量回放验证</button>
+            <button class="btn ghost" onclick="go('replay')">查看回放详情 →</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2><span class="bar" style="background:var(--amber)"></span>不成立条件体检</h2>
+          <p class="sub">台账无根就立不住：书面来源、批准人、数据交付意愿，逐项暴露而不是藏在演示数据里。</p>
+          <div id="healthBox"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2><span class="bar" style="background:var(--teal)"></span>产品边界：为什么这不是记忆层 / RAG / APM</h2>
+        <div class="grid g3" style="margin-top:12px">
+          <div class="note teal" style="margin:0"><b>规则版本化</b><br>回答"这条规则现在还算数吗"：生效/废止窗口、优先级、来源文档哈希、批准人，版本不覆写。</div>
+          <div class="note teal" style="margin:0"><b>例外申请流</b><br>AI 给出的每个例外必须挂批准人与依据快照；无批准人不生成决策卡，AI 建议不构成依据。</div>
+          <div class="note teal" style="margin:0"><b>可回放决策卡</b><br>回答"例外怎么来的、冲突时谁优先、事后是否被推翻"：快照 + 哈希链 + 自动重算校验。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 规则台账 ============ -->
+    <section class="view" id="v-rules">
+      <div class="card">
+        <h2><span class="bar"></span>规则与版本时间线</h2>
+        <p class="sub">每个版本挂书面来源、优先级、审批级别与批准人；废止版本仍保留，供历史决策回放。</p>
+        <div id="ruleList"></div>
+      </div>
+      <div class="card">
+        <h2><span class="bar" style="background:var(--teal)"></span>书面来源库</h2>
+        <p class="sub">来源内容哈希写入决策卡，回放时校验来源未被替换 —— 这是"台账有根"的判定依据。</p>
+        <div id="sourceTable"></div>
+      </div>
+    </section>
+
+    <!-- ============ 例外申请流 ============ -->
+    <section class="view" id="v-flow">
+      <div class="grid g2">
+        <div class="card">
+          <h2><span class="bar"></span>新建例外申请</h2>
+          <p class="sub">提交后 AI 自动挂接当时有效的规则版本、冲突结论与来源条款，但不会生成决策卡。</p>
+          <div class="grid g2">
+            <div class="field"><label>案例编号</label><input id="f_case" placeholder="REF-2026-9901"></div>
+            <div class="field"><label>客户</label><input id="f_customer" placeholder="示例客户"></div>
+            <div class="field"><label>申请金额（元）</label><input id="f_amount" type="number" value="4200"></div>
+            <div class="field"><label>客户类型</label><select id="f_vip"><option value="0">普通客户</option><option value="1">VIP 客户</option></select></div>
+          </div>
+          <div class="field"><label>申请理由</label><textarea id="f_reason" placeholder="客户重大客诉，申请超额度退款例外">客户重大客诉，申请超额度退款例外</textarea></div>
+          <button class="btn" onclick="submitException()">提交申请（AI 挂接依据快照）</button>
+          <div id="submitResult"></div>
+        </div>
+        <div class="card">
+          <h2><span class="bar" style="background:var(--amber)"></span>待批准队列</h2>
+          <p class="sub">缺批准人或依据的申请会卡在这里 —— 这正是"AI 例外必须可问责"的拦截点。</p>
+          <div id="pendingList"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2><span class="bar" style="background:var(--teal)"></span>回填的半年例外记录</h2>
+        <p class="sub">共 26 条（含 10 个争议、2 条被隔离的无根回填缺口）；点击案例编号可回放对应决策卡。</p>
+        <div class="rowflex" style="margin-bottom:12px">
+          <select id="flowFilter" style="width:190px" onchange="renderHistory()">
+            <option value="">全部记录</option><option value="dispute">仅争议案例</option>
+            <option value="legacy">仅无根回填缺口</option><option value="overturned">仅被推翻</option>
+          </select>
+          <span class="hint" id="historyCount"></span>
+        </div>
+        <div id="historyTable"></div>
+      </div>
+    </section>
+
+    <!-- ============ 回放 ============ -->
+    <section class="view" id="v-replay">
+      <div class="card" style="padding-bottom:14px">
+        <h2><span class="bar"></span>决策卡回放</h2>
+        <p class="sub">回放文本 100% 由结构化字段自动组装；若需人工补写解释，说明产品还没成立。</p>
+        <div class="rowflex">
+          <button class="btn" onclick="runVerify(true)">▶ 批量验证 10 个争议</button>
+          <select id="cardSelect" style="width:300px" onchange="loadCardReplay()"></select>
+          <span class="hint" id="replayMode">当前：争议验证样本</span>
+        </div>
+      </div>
+      <div class="split">
+        <div class="caselist" id="caseList"></div>
+        <div id="replayDetail"></div>
+      </div>
+      <div class="card" id="matrixCard" style="display:none">
+        <h2><span class="bar" style="background:var(--green)"></span>批量回放验证结果</h2>
+        <div id="matrixFull"></div>
+      </div>
+    </section>
+
+    <!-- ============ 审计 ============ -->
+    <section class="view" id="v-audit">
+      <div class="card">
+        <h2><span class="bar"></span>审计事件流</h2>
+        <p class="sub">提交、批准、生成决策卡、推翻决策，全部追加留痕；历史决策卡不覆写。</p>
+        <div id="auditList"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let S = {overview:null, rules:null, exceptions:[], verify:null, cards:[], audit:[], health:null, replay:null, mode:'dispute', activeCase:0};
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => '¥' + Number(n||0).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const short = t => String(t||'').slice(0,16);
+const badge = (t,c) => `<span class="badge b-${c}">${esc(t)}</span>`;
+
+async function api(path, opt){
+  const r = await fetch(path, opt ? {...opt, headers:{'Content-Type':'application/json'}} : undefined);
+  return r.json();
+}
+async function post(path, body){ return api(path, {method:'POST', body:JSON.stringify(body||{})}); }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),3200); }
+
+const TITLES = {
+  overview:['总览与最小验证','规则版本化 + 例外申请流 + 可回放决策卡 · 首个场景：退款额度超限例外'],
+  rules:['规则台账','哪条规则被引用、何时被废止、和另一条冲突时谁优先'],
+  flow:['例外申请流','AI 给出的每个例外都必须挂一个批准人与依据快照'],
+  replay:['决策卡回放','审计时能否一键复现当时的依据、批准人与冲突结论'],
+  audit:['审计日志','所有写操作追加留痕，历史决策卡不覆写']
+};
+function go(v){
+  document.querySelectorAll('.navitem').forEach(n=>n.classList.toggle('on', n.dataset.v===v));
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on', s.id==='v-'+v));
+  $('pageTitle').textContent=TITLES[v][0]; $('pageDesc').textContent=TITLES[v][1];
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(v==='rules') renderRules();
+  if(v==='flow'){ renderPending(); renderHistory(); }
+  if(v==='replay'){ if(!S.verify) runVerify(); else renderReplayPage(); }
+  if(v==='audit') renderAudit();
+}
+document.querySelectorAll('.navitem').forEach(n=>n.onclick=()=>go(n.dataset.v));
+
+async function bootstrap(){
+  try{
+    [S.overview,S.rules,S.health,S.cards,S.audit,S.verify] = await Promise.all([
+      api('/api/overview'), api('/api/rules'), api('/api/health'), api('/api/cards'), api('/api/audit'), api('/api/verify/disputes')]);
+    const e = await api('/api/exceptions'); S.exceptions = e.exceptions||[];
+    renderOverview(); renderCardSelect(); renderReplayPage();
+  }catch(err){ toast('数据加载失败，请确认服务已启动：'+err); }
+}
+
+function renderOverview(){
+  const o=S.overview, v=S.verify, h=S.health;
+  const k=[
+    ['规则 / 版本',o.rules+' / '+o.versions,'2 条规则、4 个版本'],
+    ['书面来源',o.sources,'来源哈希已挂接'],
+    ['回填例外',o.exceptions,'半年 · 26 条'],
+    ['已发生争议',o.disputes,'最小验证样本'],
+    ['决策卡',o.cards,'哈希链 '+ (o.chain.intact?'完整':'异常')],
+    ['来源覆盖率',o.source_coverage+'<small>%</small>',(h.gaps.length)+' 条无根记录已隔离']
+  ];
+  $('kpis').innerHTML = k.map(x=>`<div class="kpi"><div class="l">${x[0]}</div><div class="v">${x[1]}</div><div class="h">${x[2]}</div></div>`).join('');
+  $('verdictBox').innerHTML = `<div class="big">${v.consistent}/${v.total}<small> 自动一致</small></div>
+    <div class="txt"><b>${esc(v.verdict)}</b><span>自动回放率 ${v.auto_rate}% · 需人工补写 ${v.needs_manual} 例 · 哈希链 ${o.chain.total} 张卡 ${o.chain.intact?'完整':'存在断裂'}</span></div>
+    <button class="btn ghost" style="margin-left:auto" onclick="go('replay')">查看依据回放 →</button>`;
+  const rows = v.results.map(r=>`<tr><td class="mono">${esc(r.case_ref)}</td><td style="max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.dispute_note)}</td>
+    <td>${r.outcome==='overturned'?badge('事后被推翻','red'):badge('维持原决策','green')}</td>
+    <td>${r.consistent?badge('依据自动一致','green'):badge('需人工补写','red')}</td>
+    <td class="mono">${esc(r.snapshot.card_hash.slice(0,10))}…</td></tr>`).join('');
+  $('verifyMatrix').innerHTML = `<table><thead><tr><th>案例</th><th>争议点</th><th>事后结论</th><th>回放</th><th>卡哈希</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const conds = h.conditions.map(c=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)">
+    <div style="flex:1"><b style="font-size:12.8px">${esc(c.name)}</b><div class="hint">${esc(c.note)}</div></div>
+    ${badge(c.status, c.status==='未触发'?'green':c.status==='已检出并隔离'?'amber':'gray')}</div>`).join('');
+  const gaps = h.gaps.map(g=>`<div class="rowflex" style="font-size:12.3px;padding:5px 0"><span class="mono">${esc(g.case_ref)}</span>${badge(g.gap,'red')}${g.isolated?badge('已隔离，不进入验证','gray'):''}</div>`).join('');
+  $('healthBox').innerHTML = `<div class="note ${h.gaps.length?'warn':'ok'}">书面来源覆盖率 <b>${h.written_source_coverage}%</b> · 哈希链 ${h.chain.intact?'完整':'断裂'} · ${esc(h.verdict)}</div>
+    ${conds}<div class="sep"></div><div class="hint" style="margin-bottom:4px"><b>回填缺口（无根记录）</b></div>${gaps||'<div class="hint">无</div>'}`;
+}
+
+function renderRules(){
+  const d=S.rules; if(!d) return;
+  $('ruleList').innerHTML = d.rules.map(r=>`
+    <div style="border:1px solid var(--line);border-radius:11px;padding:16px;margin-bottom:14px;background:#fcfdff">
+      <div class="rowflex" style="justify-content:space-between">
+        <div><b style="font-size:15px">${esc(r.name)}</b> <span class="mono">${esc(r.code)}</span>
+          <div class="hint">${esc(r.description)} · 域：${esc(r.domain)}</div></div>
+        ${badge(r.versions.length+' 个版本','blue')}
+      </div>
+      <div class="timeline" style="margin-top:14px">${r.versions.map(v=>`
+        <div class="tl ${v.status==='active'?'active':'old'}">
+          <div class="h"><b>${esc(v.version)} · ${esc(v.source_doc)}</b>
+            <span class="rowflex">${v.status==='active'?badge('现行有效','green'):badge('已废止','gray')}${badge('优先级 '+v.priority,'blue')}</span></div>
+          <div class="meta">
+            <div>生效 <b>${esc(short(v.effective_from))}</b></div><div>废止 <b>${v.effective_to?esc(short(v.effective_to)):'至今'}</b></div>
+            <div>额度上限 <b>${money(v.limit_amount)}</b></div><div>审批级别 <b>${esc(v.approval_level)}</b></div>
+            <div>来源 <b>${esc(v.source_title||v.source_doc)}</b></div><div>批准人 <b>${esc(v.approved_by)}</b></div>
+            <div>来源哈希 <b class="mono">${esc(String(v.source_hash||'').slice(0,12))}…</b></div><div>发文 <b>${esc(v.issued_at||'')}</b></div>
+          </div>
+          <div class="hint" style="margin-top:9px">${esc(v.note||'')}</div>
+          <div class="hint" style="margin-top:4px;color:#4b6183">依据条款：${esc(v.clause||'')}</div>
+        </div>`).join('')}</div>
+    </div>`).join('');
+  $('sourceTable').innerHTML = `<table><thead><tr><th>文档 ID</th><th>标题 / 版本</th><th>发文日</th><th>归属</th><th>条款</th><th>内容哈希</th></tr></thead><tbody>${d.sources.map(s=>
+    `<tr><td class="mono">${esc(s.doc_id)}</td><td><b>${esc(s.title)}</b></td><td>${esc(s.issued_at)}</td><td>${esc(s.owner)}</td><td style="max-width:340px">${esc(s.clause)}</td><td class="mono">${esc(s.content_hash.slice(0,12))}…</td></tr>`).join('')}</tbody></table>`;
+}
+
+async function submitException(){
+  const body={case_ref:$('f_case').value.trim(),customer:$('f_customer').value.trim(),amount:parseFloat($('f_amount').value),
+    is_vip:$('f_vip').value==='1',reason:$('f_reason').value.trim(),applicant:'Agent-退款助手'};
+  if(!body.case_ref){toast('请填写案例编号');return;}
+  const r=await post('/api/exceptions',body);
+  if(r.error){toast(r.error);return;}
+  const w=r.policy.winner;
+  $('submitResult').innerHTML=`<div class="note ok" style="margin-top:14px"><b>${esc(r.message)}</b></div>
+    <div class="kv" style="margin-top:10px">
+      <div class="k">AI 自动挂接规则</div><div><b>${esc(w.rule_id)} ${esc(w.version)}</b> · 上限 ${money(w.limit)} · 优先级 ${w.priority}</div>
+      <div class="k">审批级别</div><div>${esc(w.approval_level)}</div>
+      <div class="k">冲突结论</div><div>${esc(r.policy.conflict_resolution)}</div>
+      <div class="k">来源条款</div><div>${esc(r.source_clause||'')}</div>
+      <div class="k">决策卡状态</div><div>${badge('未生成 · 缺批准人','amber')}</div>
+    </div>`;
+  toast('申请已提交，请到「待批准队列」指定批准人与依据');
+  const e=await api('/api/exceptions'); S.exceptions=e.exceptions||[];
+  renderPending(); renderHistory();
+}
+
+function renderPending(){
+  const p=S.exceptions.filter(e=>e.status==='pending');
+  $('pendingList').innerHTML = p.length ? p.map(e=>`
+    <div style="border:1px solid var(--line);border-radius:10px;padding:13px;margin-bottom:11px;background:#fbfcff">
+      <div class="rowflex" style="justify-content:space-between"><b class="mono">${esc(e.case_ref)}</b>${badge('待批准','amber')}</div>
+      <div class="hint" style="margin:6px 0">${esc(e.customer)} · ${money(e.amount)} · ${e.is_vip?'VIP':'普通客户'} · ${esc(e.ai_recommend)}</div>
+      <div class="note" style="margin:8px 0">AI 已挂接规则版本与依据快照，但<b>尚无批准人</b>；批准后才生成决策卡。</div>
+      <div class="grid g2"><div class="field"><label>批准人</label><input id="ap_${e.exception_id}" value="陈立" placeholder="必须指定"></div>
+      <div class="field"><label>审批动作</label><select id="ac_${e.exception_id}"><option value="approve">批准</option><option value="reject">驳回</option></select></div></div>
+      <div class="field"><label>批准依据（写入决策卡）</label><textarea id="nt_${e.exception_id}" placeholder="必须填写，例如：按第 5.2 条重大客诉一次性豁免，附工单 #TK-9999">按第 5.2 条重大客诉一次性豁免，附工单 #TK-9901；审批级别按当时有效版本执行。</textarea></div>
+      <button class="btn sm" onclick="decide(${e.exception_id})">提交审批决定</button>
+    </div>`).join('') : '<div class="empty">当前无待批准申请。可在左侧新建一条，观察 AI 挂接依据但拿不到批准人时的拦截。</div>';
+}
+
+async function decide(id){
+  const r=await post('/api/exceptions/'+id+'/decide',{approver:$('ap_'+id).value.trim(),note:$('nt_'+id).value.trim(),action:$('ac_'+id).value});
+  if(r.error){toast(r.error);return;}
+  toast(r.message+(r.card_hash?' 卡哈希 '+r.card_hash.slice(0,12)+'…':''));
+  const e=await api('/api/exceptions'); S.exceptions=e.exceptions||[];
+  S.cards=(await api('/api/cards')).cards; S.overview=await api('/api/overview'); S.verify=await api('/api/verify/disputes');
+  renderPending(); renderHistory(); renderOverview(); renderCardSelect();
+}
+
+async function overturn(id){
+  const reason=prompt('填写推翻理由（追加事件，不覆写历史决策卡）：','复核认定适用版本选择有误，原决策撤销');
+  if(!reason) return;
+  const r=await post('/api/exceptions/'+id+'/overturn',{reason,actor:'复核委员会'});
+  if(r.error){toast(r.error);return;}
+  toast(r.message);
+  const e=await api('/api/exceptions'); S.exceptions=e.exceptions||[];
+  S.audit=(await api('/api/audit')).events; S.overview=await api('/api/overview'); S.verify=await api('/api/verify/disputes');
+  renderHistory(); renderOverview(); renderReplayPage();
+}
+
+function renderHistory(){
+  const f=$('flowFilter').value;
+  let list=S.exceptions.slice();
+  if(f==='dispute') list=list.filter(e=>e.dispute_flag);
+  if(f==='legacy') list=list.filter(e=>e.legacy_flag);
+  if(f==='overturned') list=list.filter(e=>e.outcome==='overturned');
+  $('historyCount').textContent=`显示 ${list.length} / ${S.exceptions.length} 条`;
+  const rows=list.map(e=>{
+    const card=S.cards.find(c=>c.exception_id===e.exception_id);
+    return `<tr><td>${card?`<a href="javascript:void(0)" style="color:var(--blue);text-decoration:none" onclick="openCard(${card.card_id})"><b class="mono">${esc(e.case_ref)}</b></a>`:`<b class="mono">${esc(e.case_ref)}</b>`}</td>
+      <td>${esc(e.customer)}</td><td>${money(e.amount)}</td><td>${short(e.requested_at)}</td>
+      <td>${esc(e.approver||'—')}</td>
+      <td>${e.status==='pending'?badge('待批准','amber'):e.status==='rejected'?badge('已驳回','gray'):badge('已批准','green')}</td>
+      <td>${e.dispute_flag?badge('争议','blue'):''} ${e.outcome==='overturned'?badge('被推翻','red'):''} ${e.legacy_flag?badge('无根缺口·隔离','red'):''}</td>
+      <td>${e.status==='approved'&&!e.legacy_flag&&e.outcome!=='overturned'?`<button class="btn sm danger" onclick="overturn(${e.exception_id})">标记推翻</button>`:'<span class="hint">—</span>'}</td></tr>`;
+  }).join('');
+  $('historyTable').innerHTML = `<div style="overflow:auto"><table><thead><tr><th>案例</th><th>客户</th><th>金额</th><th>申请时间</th><th>批准人</th><th>状态</th><th>标记</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function renderCardSelect(){
+  $('cardSelect').innerHTML = '<option value="">— 按卡 ID 单独回放 —</option>' + S.cards.map(c=>`<option value="${c.card_id}">#${c.chain_index} ${esc(c.case_ref)}（${esc(c.card_hash.slice(0,8))}…）</option>`).join('');
+}
+async function loadCardReplay(){
+  const id=$('cardSelect').value;
+  if(!id){ S.mode='dispute'; S.replay=null; renderReplayPage(); return; }
+  S.replay=await api('/api/cards/'+id+'/replay'); S.mode='card';
+  $('replayMode').textContent='当前：单卡回放 #'+id;
+  renderReplayDetail(S.replay); $('matrixCard').style.display='none';
+}
+function openCard(id){ go('replay'); $('cardSelect').value=id; loadCardReplay(); }
+
+async function runVerify(jump){
+  const r=await api('/api/verify/disputes'); S.verify=r; S.mode='dispute'; S.activeCase=0; S.replay=null;
+  $('cardSelect').value=''; $('replayMode').textContent='当前：争议验证样本';
+  if(jump) go('replay'); else { renderOverview(); }
+  renderReplayPage();
+  $('matrixCard').style.display='block';
+  $('matrixFull').innerHTML=`<div class="note ok">${esc(r.verdict)} · 自动回放率 ${r.auto_rate}% · 需人工补写 ${r.needs_manual} 例</div>
+    <table><thead><tr><th>#</th><th>案例</th><th>争议点</th><th>检查项</th><th>事后结论</th><th>回放判定</th></tr></thead><tbody>${r.results.map((x,i)=>
+      `<tr><td>${i+1}</td><td class="mono">${esc(x.case_ref)}</td><td style="max-width:280px">${esc(x.dispute_note)}</td>
+       <td>${x.checks.filter(c=>c.ok).length}/${x.checks.length} 通过</td>
+       <td>${x.outcome==='overturned'?badge('被推翻','red'):badge('维持','green')}</td>
+       <td>${x.consistent?badge('依据自动一致','green'):badge('需人工补写：'+x.missing.join('、'),'red')}</td></tr>`).join('')}</tbody></table>`;
+  if(!jump) toast('验证完成：'+r.consistent+'/'+r.total+' 自动一致');
+}
+
+function renderReplayPage(){
+  if(!S.verify) return;
+  const r=S.verify.results;
+  $('caseList').innerHTML=r.map((x,i)=>`<div class="case ${S.mode==='dispute'&&i===S.activeCase?'on':''}" onclick="pickCase(${i})">
+    <b>${esc(x.case_ref)} ${x.outcome==='overturned'?badge('推翻','red'):''}</b>
+    <span>${esc(x.dispute_note)}</span>
+    <span style="margin-top:4px">${x.consistent?'<span style="color:var(--green)">● 自动一致</span>':'<span style="color:var(--red)">● 需人工补写</span>'} · ${esc(x.snapshot.rule_code+' '+x.snapshot.rule_version)}</span></div>`).join('');
+  renderReplayDetail(S.replay || r[S.activeCase]);
+}
+function pickCase(i){ S.activeCase=i; S.mode='dispute'; S.replay=null; $('cardSelect').value=''; $('replayMode').textContent='当前：争议验证样本'; renderReplayPage(); }
+
+function renderReplayDetail(d){
+  if(!d||d.error){ $('replayDetail').innerHTML='<div class="empty">暂无回放数据</div>'; return; }
+  const s=d.snapshot;
+  $('replayDetail').innerHTML = `
+    <div class="card" style="margin-bottom:14px">
+      <div class="rowflex" style="justify-content:space-between">
+        <div><h2 style="margin:0"><span class="bar" style="background:${d.consistent?'var(--green)':'var(--red)'}"></span>${esc(d.case_ref)}</h2>
+          <div class="hint">决策卡 #${s.chain_index} · 批准于 ${esc(s.approved_at)} · 规则现状 ${d.rule_status_now==='superseded'?'已废止（决策时有效）':'仍生效'}</div></div>
+        ${d.consistent?badge('依据自动一致 · 无需人工补写','green'):badge('需人工补写：'+d.missing.join('、'),'red')}
+      </div>
+      <div class="note ${d.consistent?'ok':'warn'}" style="margin:14px 0 0">回放引擎重算了卡片哈希、规则当时有效性、来源内容、批准人、审批级别、冲突优先级共 <b>${d.checks.length}</b> 项；以下依据回放文本由结构化字段自动组装，未调用任何人工补写解释。</div>
+    </div>
+    <div class="card">
+      <h2><span class="bar" style="background:var(--teal)"></span>依据回放（自动组装）</h2>
+      <div class="narrative">${esc(d.narrative)}</div>
+    </div>
+    <div class="card">
+      <h2><span class="bar"></span>自动校验项</h2>
+      <div class="checks">${d.checks.map(c=>`<div class="chk ${c.ok?'':'bad'}"><span class="tick">${c.ok?'✓':'!'}</span><div><b>${esc(c.name)}</b><span class="t">${esc(c.note||'')}</span></div></div>`).join('')}</div>
+      <div class="sep"></div>
+      <h2 style="font-size:13.5px"><span class="bar" style="background:var(--amber)"></span>决策上下文快照</h2>
+      <div class="grid g2" style="margin-top:10px">
+        <div class="kv">
+          <div class="k">引用规则</div><div><b>${esc(s.rule_code)} ${esc(s.rule_version)}</b>（优先级 ${s.priority}）</div>
+          <div class="k">生效窗口</div><div>${esc(short(s.effective_from))} ~ ${s.effective_to?esc(short(s.effective_to)):'至今'}</div>
+          <div class="k">额度 / 本单</div><div>${money(s.limit_amount)} / <b>${money(s.amount)}</b></div>
+          <div class="k">审批级别</div><div>${esc(s.approval_level)}</div>
+          <div class="k">AI 建议</div><div>${esc(s.ai_recommend)} <span class="hint">（仅供参考，不构成依据）</span></div>
+        </div>
+        <div class="kv">
+          <div class="k">批准人</div><div><b>${esc(s.approver||'缺失')}</b> · ${esc(s.approver_role||'')}</div>
+          <div class="k">书面来源</div><div>${esc(s.source_doc||'缺失')}</div>
+          <div class="k">来源哈希</div><div class="mono">${esc(String(s.source_hash||'缺失').slice(0,20))}…</div>
+          <div class="k">冲突规则</div><div>${s.conflicting_rules&&s.conflicting_rules.length?esc(s.conflicting_rules.join(' / ')):'无'}</div>
+          <div class="k">事后结论</div><div>${d.outcome==='overturned'?badge('被推翻 '+esc(short(d.overturned_at)),'red'):esc(d.dispute_note||'维持原决策')}</div>
+        </div>
+      </div>
+      <div class="sep"></div>
+      <div class="chain"><span>哈希链</span><span class="box">${esc(String(s.prev_hash).slice(0,14))}…</span><span class="arrow">→</span>
+        <span class="box" style="background:var(--blue-soft);border-color:#c9d9f8;color:var(--blue)">${esc(String(s.card_hash).slice(0,14))}…</span>
+        <span>· 链序号 ${s.chain_index} · 回放重算一致</span></div>
+      ${d.outcome==='overturned'?`<div class="note warn" style="margin-top:12px"><b>推翻留痕</b><br>${esc(d.overturn_reason||'')}<br><span class="hint">原决策卡不覆写，推翻作为追加事件参与审计。</span></div>`:''}
+      ${d.needs_manual_explanation?`<div class="note warn">缺失项：${esc(d.missing.join('、'))} —— 该案例无法自动复现依据，按验证口径产品在此不成立。</div>`:''}
+    </div>`;
+}
+
+function renderAudit(){
+  $('auditList').innerHTML = S.audit.map(a=>`<div class="auditline"><span class="ts">${esc(a.ts)}</span>
+    <span class="act">${badge(a.action, a.action.includes('推翻')?'red':a.action.includes('批准')?'green':'blue')}</span>
+    <span class="mono" style="width:190px;flex:0 0 190px">${esc(a.target)}</span><span class="det">${esc(a.detail)}</span>
+    <span class="hint" style="width:150px;flex:0 0 150px;text-align:right">${esc(a.actor)}</span></div>`).join('') || '<div class="empty">暂无事件</div>';
+}
+bootstrap();
+</script>
+</body>
+</html>
