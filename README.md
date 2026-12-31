@@ -3,6 +3,8 @@
 **在线阅读**：[GitHub](https://github.com/johboby/decision-ledger-mvp) ｜ [Gitee](https://gitee.com/deepcy/decision-ledger-mvp) ｜ [GitCode](https://gitcode.com/a313136031/decision-ledger-mvp)
 **详细文档**：[docs/index.md](docs/index.md)
 
+![GitHub](https://img.shields.io/badge/GitHub-johboby-181717?logo=github) ![Gitee](https://img.shields.io/badge/Gitee-deepcy-C71D23?logo=gitee) ![GitCode](https://img.shields.io/badge/GitCode-a313136031-0096FF) ![License](https://img.shields.io/badge/License-MIT-green)
+
 
 > 企业上 Agent 第一动作是 RAG，但 RAG 答不了「这条规则现在还算数吗、和另一条冲突时谁优先、这个例外是怎么来的」。
 > 本原型不做通用记忆，只做**决策级台账**：规则版本化 + 例外申请流 + 可回放决策卡。
