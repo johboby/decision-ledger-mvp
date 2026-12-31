@@ -1,7 +1,7 @@
 # 决策追溯与「AI 例外台账」MVP
 
 **在线阅读**：[GitHub](https://github.com/johboby/decision-ledger-mvp) ｜ [Gitee](https://gitee.com/deepcy/decision-ledger-mvp) ｜ [GitCode](https://gitcode.com/a313136031/decision-ledger-mvp)
-**详细文档**：[docs/index.md](docs/index.md) ｜ [Wiki](https://github.com/johboby/decision-ledger-mvp/wiki)
+**详细文档**：[docs/index.md](docs/index.md)
 
 
 > 企业上 Agent 第一动作是 RAG，但 RAG 答不了「这条规则现在还算数吗、和另一条冲突时谁优先、这个例外是怎么来的」。
