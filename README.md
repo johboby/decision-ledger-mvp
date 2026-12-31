@@ -1,5 +1,9 @@
 # 决策追溯与「AI 例外台账」MVP
 
+**在线阅读**：[GitHub](https://github.com/johboby/decision-ledger-mvp) ｜ [Gitee](https://gitee.com/deepcy/decision-ledger-mvp) ｜ [GitCode](https://gitcode.com/a313136031/decision-ledger-mvp)
+**详细文档**：[docs/index.md](docs/index.md) ｜ [Wiki](https://github.com/johboby/decision-ledger-mvp/wiki)
+
+
 > 企业上 Agent 第一动作是 RAG，但 RAG 答不了「这条规则现在还算数吗、和另一条冲突时谁优先、这个例外是怎么来的」。
 > 本原型不做通用记忆，只做**决策级台账**：规则版本化 + 例外申请流 + 可回放决策卡。
 
@@ -119,3 +123,17 @@ GET  /api/audit               审计事件流
 ```
 
 数据存储：同目录 `ledger.db`（SQLite）。`--reset` 可随时恢复初始演示数据。
+
+## 相关项目
+
+- [compliance-layer-mvp](https://github.com/johboby/compliance-layer-mvp) — 水印、披露、溯源、政策内嵌的合规能力原型
+- [evidence-guard-mvp](https://github.com/johboby/evidence-guard-mvp) — 证据锚定的提交前核险，逐字回溯一手依据
+- [handoff-mvp](https://github.com/johboby/handoff-mvp) — 异常时刻的无损转人工编排层
+
+## 联系与交流
+
+- **公众号**：揽月界（企业介绍与产品动态）
+- **邮箱**：samhoclub@163.com
+- **微信**：cy321one
+- **博客**：https://johboby.github.io/lanyuejie-blog/
+- **问题反馈**：提交 [Issues](https://github.com/johboby/decision-ledger-mvp/issues)，或通过邮箱/微信联系
